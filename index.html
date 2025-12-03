@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Digital Literacy Team - Empathy Map</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        :root {
+            --ring: rgba(148, 163, 184, 0.55); /* slate-400 */
+        }
+
+        .collapsible-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.35s ease;
+            will-change: max-height;
+        }
+
+        .collapsible-content.active {
+            /* max-height set dynamically in JS for smooth animation */
+        }
+
+        .toggle-btn {
+            transition: transform 0.25s ease;
+            transform-origin: center;
+            display: inline-block;
+        }
+
+        .toggle-btn.active {
+            transform: rotate(180deg);
+        }
+
+        .question-card {
+            transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+        }
+
+        .question-card:hover {
+            background-color: rgba(248, 250, 252, 0.85);
+            transform: translateY(-1px);
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+        }
+
+        .empathy-map-container {
+            position: relative;
+            isolation: isolate;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-rows: repeat(3, auto);
+            gap: clamp(1rem, 2vw, 2.5rem);
+            padding: clamp(1.5rem, 3vw, 3rem);
+        }
+
+        .empathy-map-container::before {
+            content: "";
+            position: absolute;
+            inset: clamp(2rem, 8vw, 4rem);
+            border-radius: 9999px;
+            border: 2px dashed var(--ring);
+            z-index: 0;
+            opacity: 0.9;
+        }
+
+        .empathy-map-container::after {
+            content: "";
+            position: absolute;
+            inset: clamp(0.5rem, 3vw, 1.5rem);
+            border-radius: 32px;
+            background: radial-gradient(circle at center, rgba(255,255,255,0.65) 0 35%, rgba(255,255,255,0.0) 65%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .connector-layer {
+            position: absolute;
+            inset: clamp(1rem, 5vw, 2.5rem);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .center-brain {
+            grid-area: 2 / 2 / 3 / 3;
+            z-index: 3;
+            width: clamp(11rem, 15vw, 15rem);
+            height: clamp(11rem, 15vw, 15rem);
+            justify-self: center;
+            align-self: center;
+        }
+
+        .empathy-quadrant {
+            z-index: 2;
+            width: 100%;
+            max-width: 24rem;
+            justify-self: center;
+        }
+
+        .quadrant-say { grid-area: 1 / 2 / 2 / 3; }
+        .quadrant-think { grid-area: 2 / 3 / 3 / 4; }
+        .quadrant-do { grid-area: 3 / 2 / 4 / 3; }
+        .quadrant-feel { grid-area: 2 / 1 / 3 / 2; }
+
+        .tab-btn {
+            transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .tab-btn.active {
+            color: rgb(29 78 216); /* blue-700 */
+            border-bottom: 2px solid rgb(29 78 216);
+            background: rgba(255,255,255,0.55);
+        }
+
+        .tab-btn:not(.active) {
+            color: rgb(100 116 139); /* slate-500 */
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab-btn:not(.active):hover {
+            color: rgb(51 65 85); /* slate-700 */
+            background: rgba(255,255,255,0.35);
+        }
+
+        /* Responsive Circular Layout */
+        @media (max-width: 1024px) {
+            .empathy-map-container {
+                display: flex;
+                flex-direction: column;
+                gap: 1.5rem;
+                padding: 0;
+            }
+            .empathy-map-container::before,
+            .empathy-map-container::after,
+            .connector-layer {
+                display: none !important;
+            }
+            .empathy-quadrant,
+            .center-brain {
+                position: static !important;
+                transform: none !important;
+                width: 100% !important;
+                max-width: 560px;
+                margin: 0 auto;
+            }
+            .center-brain {
+                order: -1;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .collapsible-content,
+            .toggle-btn,
+            .question-card {
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+    <!-- Header -->
+    <header class="max-w-7xl mx-auto px-4 pt-8 pb-4">
+        <div class="text-center">
+            <h1 class="text-4xl md:text-5xl font-bold text-slate-800 mb-3 tracking-tight">
+                Digital Literacy Team Insights
+            </h1>
+            <p class="text-center text-slate-600 text-lg mb-1">
+                Centered on the team’s experience as change agents
+            </p>
+            <p class="text-center text-slate-500 text-sm">
+                Enhanced empathy map + transcripts • Searchable • Expand/collapse • Persistent state
+            </p>
+        </div>
+    </header>
+
+    <!-- Tab Navigation -->
+    <div class="sticky top-0 z-50 backdrop-blur bg-white/70 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex flex-wrap justify-center gap-2 md:gap-4 py-2">
+                <button
+                    id="tab-empathy"
+                    class="tab-btn active px-6 py-3 rounded-t-lg font-semibold"
+                    onclick="switchTab('empathy')"
+                    role="tab"
+                    aria-selected="true"
+                    aria-controls="content-empathy"
+                >
+                    🧠 Empathy Map
+                </button>
+                <button
+                    id="tab-questions"
+                    class="tab-btn px-6 py-3 rounded-t-lg font-semibold"
+                    onclick="switchTab('questions')"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="content-questions"
+                >
+                    ❓ Question Transcripts
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content -->
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        <!-- Empathy Tab -->
+        <section id="content-empathy" class="tab-content block" role="tabpanel" aria-labelledby="tab-empathy">
+            <!-- Controls -->
+            <div class="bg-white/70 border border-slate-200 rounded-2xl shadow-sm p-4 md:p-5 mb-6">
+                <div class="flex flex-col md:flex-row gap-3 md:items-end md:justify-between">
+                    <div class="flex-1">
+                        <label for="empathy-search" class="block text-sm font-semibold text-slate-700">Search empathy insights</label>
+                        <div class="mt-1 flex flex-col sm:flex-row gap-2 sm:items-center">
+                            <input
+                                id="empathy-search"
+                                type="text"
+                                class="w-full sm:max-w-xl px-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-200"
+                                placeholder="Try: Teams, fear, innovators, office, service desk…"
+                                autocomplete="off"
+                            />
+                            <div class="text-sm text-slate-500" id="empathy-search-count">—</div>
+                        </div>
+                        <div class="mt-2 text-xs text-slate-500">
+                            Tip: Search will show only matching cards and auto-expand them.
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button
+                            class="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800"
+                            onclick="expandAll('#content-empathy')"
+                        >
+                            Expand all
+                        </button>
+                        <button
+                            class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50"
+                            onclick="collapseAll('#content-empathy')"
+                        >
+                            Collapse all
+                        </button>
+                        <button
+                            class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50"
+                            onclick="resetEmpathySearch()"
+                        >
+                            Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Circular Empathy Map Layout -->
+            <div class="empathy-map-container relative w-full max-w-6xl mx-auto my-6 lg:my-10 rounded-3xl">
+                <!-- Connector SVG (desktop only) -->
+                <div class="connector-layer hidden lg:block" aria-hidden="true">
+                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="w-full h-full">
+                        <defs>
+                            <linearGradient id="lineFade" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="rgba(148,163,184,0.2)" />
+                                <stop offset="1" stop-color="rgba(148,163,184,0.55)" />
+                            </linearGradient>
+                        </defs>
+                        <line x1="50" y1="50" x2="50" y2="10" stroke="url(#lineFade)" stroke-width="0.8" stroke-dasharray="2 2" />
+                        <line x1="50" y1="50" x2="90" y2="50" stroke="url(#lineFade)" stroke-width="0.8" stroke-dasharray="2 2" />
+                        <line x1="50" y1="50" x2="50" y2="90" stroke="url(#lineFade)" stroke-width="0.8" stroke-dasharray="2 2" />
+                        <line x1="50" y1="50" x2="10" y2="50" stroke="url(#lineFade)" stroke-width="0.8" stroke-dasharray="2 2" />
+                    </svg>
+                </div>
+
+                <!-- Center Brain -->
+                <div class="center-brain flex flex-col items-center justify-center bg-white rounded-full shadow-xl border-4 border-slate-200">
+                    <div class="text-6xl mb-2">🧠</div>
+                    <h3 class="text-xl font-bold text-slate-800 text-center leading-tight">Digital Literacy Team</h3>
+                    <p class="text-xs text-slate-500 text-center">Change Agents</p>
+                    <div class="mt-3">
+                        <span class="inline-flex items-center gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-full px-3 py-1">
+                            <span class="font-semibold">Expanded:</span> <span id="expanded-count">0</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- SAY Quadrant (Top) -->
+                <section
+                    class="empathy-quadrant quadrant-say bg-white rounded-2xl shadow-lg border-4 border-rose-400 p-5"
+                    data-quadrant="say"
+                    aria-label="SAY quadrant"
+                >
+                    <div class="flex items-center mb-3">
+                        <div class="text-3xl mr-2">💬</div>
+                        <h2 class="text-xl font-bold text-rose-700">SAY</h2>
+                    </div>
+                    <p class="text-xs text-rose-600 italic mb-3">Direct Quotes + Question Headings</p>
+
+                    <!-- Q1 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button
+                            class="w-full text-left flex justify-between items-start"
+                            onclick="toggleSection('say-q1')"
+                            aria-controls="say-q1"
+                            aria-expanded="false"
+                            data-controls="say-q1"
+                        >
+                            <div class="flex-1">
+                                <div class="font-semibold text-rose-900 text-sm mb-1">Q1 – Their own definition vs. “distance” insight</div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-rose-600 text-lg" id="say-q1-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="say-q1">
+                            <div class="text-xs text-rose-600 mb-1">Question: “Where do you feel there is the biggest mismatch between how you define the digitalization strategy and how staff actually experience it?”</div>
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-rose-300">“AI nobody knows, so it's easier to ask.”</li>
+                                <li class="pl-3 border-l-2 border-rose-300">“When you have the older programmes, it's already in use, and you feel silly when you don't know something.”</li>
+                                <li class="pl-3 border-l-2 border-rose-300">“If people don't have knowledge about the basics they already work with, it's difficult to be interested in new technologies.”</li>
+                            </ul>
+                            <div class="mt-2 p-2 bg-rose-50 rounded text-xs text-rose-800">
+                                <strong>→ Reveals:</strong> The team sees themselves as bridge-builders between strategy and lived experience, aware that their own goals depend on others’ digital confidence.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Q2 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button
+                            class="w-full text-left flex justify-between items-start"
+                            onclick="toggleSection('say-q2')"
+                            aria-controls="say-q2"
+                            aria-expanded="false"
+                            data-controls="say-q2"
+                        >
+                            <div class="flex-1">
+                                <div class="font-semibold text-rose-900 text-sm mb-1">Q2 – How they want to raise awareness</div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-rose-600 text-lg" id="say-q2-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="say-q2">
+                            <div class="text-xs text-rose-600 mb-1">Question: “For those ‘hidden’ tools or skills, do you want our concept to help introduce them, or help staff get better at what they already have?”</div>
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-rose-300">“That's why we're busy with awareness around digital literacy.”</li>
+                                <li class="pl-3 border-l-2 border-rose-300">“Why don't we have digital innovators close to the people who want to learn?”</li>
+                                <li class="pl-3 border-l-2 border-rose-300">“People are scared — they hear ‘digital’ and think something's going to happen.”</li>
+                                <li class="pl-3 border-l-2 border-rose-300">“When it's someone you eat or talk with, it's much easier to ask.”</li>
+                            </ul>
+                            <div class="mt-2 p-2 bg-rose-50 rounded text-xs text-rose-800">
+                                <strong>→ Reveals:</strong> They value empathy and proximity in digital learning — they want to act as facilitators, not enforcers. They understand fear and aim to normalize curiosity.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Q3 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button
+                            class="w-full text-left flex justify-between items-start"
+                            onclick="toggleSection('say-q3')"
+                            aria-controls="say-q3"
+                            aria-expanded="false"
+                            data-controls="say-q3"
+                        >
+                            <div class="flex-1">
+                                <div class="font-semibold text-rose-900 text-sm mb-1">Q3 – Which invisible tools they want visible</div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-rose-600 text-lg" id="say-q3-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="say-q3">
+                            <div class="text-xs text-rose-600 mb-1">Question: “Which tools or resources do you wish staff knew about and used, but currently don't?”</div>
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-rose-300">“The common programmes like Office should have the focus for now.”</li>
+                                <li class="pl-3 border-l-2 border-rose-300">“Everyone probably uses Teams, but not all functionalities are used or are used in the wrong way.”</li>
+                                <li class="pl-3 border-l-2 border-rose-300">“Do you use those apps efficiently as they're designed for, or just for your agenda?”</li>
+                            </ul>
+                            <div class="mt-2 p-2 bg-rose-50 rounded text-xs text-rose-800">
+                                <strong>→ Reveals:</strong> They are pragmatic and user-oriented. They value depth over novelty, and measure progress not by new tech adoption but by meaningful use of existing systems.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Q4 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button
+                            class="w-full text-left flex justify-between items-start"
+                            onclick="toggleSection('say-q4')"
+                            aria-controls="say-q4"
+                            aria-expanded="false"
+                            data-controls="say-q4"
+                        >
+                            <div class="flex-1">
+                                <div class="font-semibold text-rose-900 text-sm mb-1">Q4 – What existing things they must integrate with</div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-rose-600 text-lg" id="say-q4-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="say-q4">
+                            <div class="text-xs text-rose-600 mb-1">Question: “Which existing tools or platforms do you absolutely want our solution to plug into, rather than replace?”</div>
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-rose-300">“Main programmes we use like Blackboard, Teams, and SharePoint.”</li>
+                                <li class="pl-3 border-l-2 border-rose-300">“Most discussions are about funding or security — and when it's delivered, people already have something else.”</li>
+                                <li class="pl-3 border-l-2 border-rose-300">“Service desk can't support all the digital apps — some belong to other departments.”</li>
+                            </ul>
+                            <div class="mt-2 p-2 bg-rose-50 rounded text-xs text-rose-800">
+                                <strong>→ Reveals:</strong> They are navigators of complexity, often mediating between strategy, infrastructure, and user reality. They carry the burden of institutional fragmentation.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Q5 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button
+                            class="w-full text-left flex justify-between items-start"
+                            onclick="toggleSection('say-q5')"
+                            aria-controls="say-q5"
+                            aria-expanded="false"
+                            data-controls="say-q5"
+                        >
+                            <div class="flex-1">
+                                <div class="font-semibold text-rose-900 text-sm mb-1">Q5 – Formal training vs. informal learning <span class="text-purple-600">🟣</span></div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-rose-600 text-lg" id="say-q5-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="say-q5">
+                            <div class="text-xs text-rose-600 mb-1">Question: “How do you usually approach training or support — formally or informally? What seems to work best?”</div>
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-rose-300">“When I do a presentation, people don't ask questions.”</li>
+                                <li class="pl-3 border-l-2 border-rose-300">“But if I ask, ‘what are your questions?’ as a team, then the questions come.”</li>
+                                <li class="pl-3 border-l-2 border-rose-300">“At first they say they don't have struggles, and later they realize they do.”</li>
+                            </ul>
+                            <div class="mt-2 p-2 bg-rose-50 rounded text-xs text-rose-800">
+                                <strong>→ Reveals:</strong> They are reflective practitioners who learn through doing — their empathy grows through direct interaction. They know effective literacy work means creating safe spaces, not delivering content.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Q6 -->
+                    <div class="bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button
+                            class="w-full text-left flex justify-between items-start"
+                            onclick="toggleSection('say-q6')"
+                            aria-controls="say-q6"
+                            aria-expanded="false"
+                            data-controls="say-q6"
+                        >
+                            <div class="flex-1">
+                                <div class="font-semibold text-rose-900 text-sm mb-1">Q6 – Implementation vs. communication</div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-rose-600 text-lg" id="say-q6-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="say-q6">
+                            <div class="text-xs text-rose-600 mb-1">Question: “Do you communicate the purpose before implementing new tools, or implement first and explain later?”</div>
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-rose-300">“Implementation first.”</li>
+                            </ul>
+                            <div class="mt-2 p-2 bg-rose-50 rounded text-xs text-rose-800">
+                                <strong>→ Reveals:</strong> They are aware of systemic constraints — their role often demands reactive action rather than strategic storytelling. They want more control to shape the narrative behind change.
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- THINK Quadrant (Right) -->
+                <section
+                    class="empathy-quadrant quadrant-think bg-white rounded-2xl shadow-lg border-4 border-blue-400 p-5"
+                    data-quadrant="think"
+                    aria-label="THINK quadrant"
+                >
+                    <div class="flex items-center mb-3">
+                        <div class="text-3xl mr-2">💭</div>
+                        <h2 class="text-xl font-bold text-blue-700">THINK</h2>
+                    </div>
+                    <p class="text-xs text-blue-600 italic mb-3">Implied / Latent Insights</p>
+
+                    <!-- Q1 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button
+                            class="w-full text-left flex justify-between items-start"
+                            onclick="toggleSection('think-q1')"
+                            aria-controls="think-q1"
+                            aria-expanded="false"
+                            data-controls="think-q1"
+                        >
+                            <div class="flex-1">
+                                <div class="font-semibold text-blue-900 text-sm mb-1">Q1 – Their own definition vs. “distance” insight</div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-blue-600 text-lg" id="think-q1-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="think-q1">
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-blue-300">“We’re the translators of digital change.”</li>
+                                <li class="pl-3 border-l-2 border-blue-300">Strategy is ineffective without emotional resignation.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Q2 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button
+                            class="w-full text-left flex justify-between items-start"
+                            onclick="toggleSection('think-q2')"
+                            aria-controls="think-q2"
+                            aria-expanded="false"
+                            data-controls="think-q2"
+                        >
+                            <div class="flex-1">
+                                <div class="font-semibold text-blue-900 text-sm mb-1">Q2 – How they want to raise awareness</div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-blue-600 text-lg" id="think-q2-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="think-q2">
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-blue-300">Empathy is essential to adoption — learning is social.</li>
+                                <li class="pl-3 border-l-2 border-blue-300">Grassroots engagement works better than corporate messaging.</li>
+                                <li class="pl-3 border-l-2 border-blue-300">Digital literacy is as much about mindset as it is about skill.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Q3 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button
+                            class="w-full text-left flex justify-between items-start"
+                            onclick="toggleSection('think-q3')"
+                            aria-controls="think-q3"
+                            aria-expanded="false"
+                            data-controls="think-q3"
+                        >
+                            <div class="flex-1">
+                                <div class="font-semibold text-blue-900 text-sm mb-1">Q3 – Which invisible tools they want visible</div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-blue-600 text-lg" id="think-q3-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="think-q3">
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-blue-300">Small wins sustain motivation; over-complexity kills it.</li>
+                                <li class="pl-3 border-l-2 border-blue-300">The biggest opportunity lies in deepening use, not expanding tools.</li>
+                                <li class="pl-3 border-l-2 border-blue-300">Staff already have the tech they need — what’s missing is confidence, engagement and support.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Q4 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button
+                            class="w-full text-left flex justify-between items-start"
+                            onclick="toggleSection('think-q4')"
+                            aria-controls="think-q4"
+                            aria-expanded="false"
+                            data-controls="think-q4"
+                        >
+                            <div class="flex-1">
+                                <div class="font-semibold text-blue-900 text-sm mb-1">Q4 – What existing things they must integrate with</div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-blue-600 text-lg" id="think-q4-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="think-q4">
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-blue-300">Fragmentation is a cultural challenge, not just technical.</li>
+                                <li class="pl-3 border-l-2 border-blue-300">Long implementation cycles harm momentum — agility is needed.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Q5 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button
+                            class="w-full text-left flex justify-between items-start"
+                            onclick="toggleSection('think-q5')"
+                            aria-controls="think-q5"
+                            aria-expanded="false"
+                            data-controls="think-q5"
+                        >
+                            <div class="flex-1">
+                                <div class="font-semibold text-blue-900 text-sm mb-1">Q5 – Formal training vs. informal learning <span class="text-purple-600">🟣</span></div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-blue-600 text-lg" id="think-q5-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="think-q5">
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-blue-300">True learning emerges from vulnerability — people need permission to “not know.”</li>
+                                <li class="pl-3 border-l-2 border-blue-300">Conversation is the bridge between fear and engagement.</li>
+                                <li class="pl-3 border-l-2 border-blue-300">Their success depends on creating psychologically safe learning spaces.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Q6 -->
+                    <div class="bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button
+                            class="w-full text-left flex justify-between items-start"
+                            onclick="toggleSection('think-q6')"
+                            aria-controls="think-q6"
+                            aria-expanded="false"
+                            data-controls="think-q6"
+                        >
+                            <div class="flex-1">
+                                <div class="font-semibold text-blue-900 text-sm mb-1">Q6 – Implementation vs. communication</div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-blue-600 text-lg" id="think-q6-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="think-q6">
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-blue-300">Change loses meaning when rushed.</li>
+                                <li class="pl-3 border-l-2 border-blue-300">They currently communicate transformation, not just enforce updates.</li>
+                                <li class="pl-3 border-l-2 border-blue-300">There’s a need for stronger storytelling within digital initiatives.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- DO Quadrant (Bottom) -->
+                <section
+                    class="empathy-quadrant quadrant-do bg-white rounded-2xl shadow-lg border-4 border-teal-400 p-5"
+                    data-quadrant="do"
+                    aria-label="DO quadrant"
+                >
+                    <div class="flex items-center mb-3">
+                        <div class="text-3xl mr-2">👣</div>
+                        <h2 class="text-xl font-bold text-teal-700">DO</h2>
+                    </div>
+                    <p class="text-xs text-teal-600 italic mb-3">What They Do</p>
+
+                    <!-- Q1 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('do-q1')" aria-controls="do-q1" aria-expanded="false" data-controls="do-q1">
+                            <div class="flex-1">
+                                <div class="font-semibold text-teal-900 text-sm mb-1">Q1 – Build foundations before “new tech”</div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-teal-600 text-lg" id="do-q1-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="do-q1">
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-teal-300">Run awareness sessions around basic tools people already use.</li>
+                                <li class="pl-3 border-l-2 border-teal-300">Reframe “not knowing” as normal, reducing shame barriers.</li>
+                                <li class="pl-3 border-l-2 border-teal-300">Anchor training in everyday workflows (micro-habits, small wins).</li>
+                            </ul>
+                            <div class="mt-2 p-2 bg-teal-50 rounded text-xs text-teal-900">
+                                <strong>→ Behavior pattern:</strong> They prioritize confidence-building and foundational literacy over introducing new platforms.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Q2 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('do-q2')" aria-controls="do-q2" aria-expanded="false" data-controls="do-q2">
+                            <div class="flex-1">
+                                <div class="font-semibold text-teal-900 text-sm mb-1">Q2 – Create proximity via peer learning</div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-teal-600 text-lg" id="do-q2-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="do-q2">
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-teal-300">Build “digital innovators/champions” networks in departments.</li>
+                                <li class="pl-3 border-l-2 border-teal-300">Facilitate informal help moments (coffee chats, drop-ins, hallway support).</li>
+                                <li class="pl-3 border-l-2 border-teal-300">Use relational trust (“someone you eat/talk with”) to lower the barrier to asking.</li>
+                            </ul>
+                            <div class="mt-2 p-2 bg-teal-50 rounded text-xs text-teal-900">
+                                <strong>→ Behavior pattern:</strong> They distribute support through humans-in-context, not centralized training alone.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Q3 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('do-q3')" aria-controls="do-q3" aria-expanded="false" data-controls="do-q3">
+                            <div class="flex-1">
+                                <div class="font-semibold text-teal-900 text-sm mb-1">Q3 – Deepen use of core tools (Teams/Office)</div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-teal-600 text-lg" id="do-q3-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="do-q3">
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-teal-300">Focus training on the features people already have (not novelty).</li>
+                                <li class="pl-3 border-l-2 border-teal-300">Translate “functionality” into job outcomes (faster, clearer, less messy collaboration).</li>
+                                <li class="pl-3 border-l-2 border-teal-300">Normalize “better ways” questions: from “how do I” to “how can I improve.”</li>
+                            </ul>
+                            <div class="mt-2 p-2 bg-teal-50 rounded text-xs text-teal-900">
+                                <strong>→ Behavior pattern:</strong> They chase adoption quality—efficiency and meaning—rather than tool count.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Q4 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('do-q4')" aria-controls="do-q4" aria-expanded="false" data-controls="do-q4">
+                            <div class="flex-1">
+                                <div class="font-semibold text-teal-900 text-sm mb-1">Q4 – Navigate systems, ownership & constraints</div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-teal-600 text-lg" id="do-q4-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="do-q4">
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-teal-300">Coordinate across departments when tool ownership is fragmented.</li>
+                                <li class="pl-3 border-l-2 border-teal-300">Set expectations when procurement/security cycles slow adoption.</li>
+                                <li class="pl-3 border-l-2 border-teal-300">Advocate for “plug in” to existing platforms instead of replacing them.</li>
+                            </ul>
+                            <div class="mt-2 p-2 bg-teal-50 rounded text-xs text-teal-900">
+                                <strong>→ Behavior pattern:</strong> They act as mediators between policy, infrastructure, and real-world needs.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Q5 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('do-q5')" aria-controls="do-q5" aria-expanded="false" data-controls="do-q5">
+                            <div class="flex-1">
+                                <div class="font-semibold text-teal-900 text-sm mb-1">Q5 – Facilitate questions first (psych safety)</div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-teal-600 text-lg" id="do-q5-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="do-q5">
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-teal-300">Start workshops by eliciting questions (“what are your questions?”).</li>
+                                <li class="pl-3 border-l-2 border-teal-300">Use small-group formats to surface “invisible” struggles over time.</li>
+                                <li class="pl-3 border-l-2 border-teal-300">Design sessions as co-learning, not one-way presentations.</li>
+                            </ul>
+                            <div class="mt-2 p-2 bg-teal-50 rounded text-xs text-teal-900">
+                                <strong>→ Behavior pattern:</strong> They treat learning as discovery: questions reveal needs that schedules can’t.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Q6 -->
+                    <div class="bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('do-q6')" aria-controls="do-q6" aria-expanded="false" data-controls="do-q6">
+                            <div class="flex-1">
+                                <div class="font-semibold text-teal-900 text-sm mb-1">Q6 – Implement first, then support + story</div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-teal-600 text-lg" id="do-q6-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="do-q6">
+                            <ul class="space-y-1 text-xs text-slate-700">
+                                <li class="pl-3 border-l-2 border-teal-300">Respond quickly to rollouts even when comms happens after.</li>
+                                <li class="pl-3 border-l-2 border-teal-300">Translate the “why” retroactively to help staff accept change.</li>
+                                <li class="pl-3 border-l-2 border-teal-300">Patch gaps with guides, drop-ins, and peer networks.</li>
+                            </ul>
+                            <div class="mt-2 p-2 bg-teal-50 rounded text-xs text-teal-900">
+                                <strong>→ Behavior pattern:</strong> They protect users from system-driven disruption, even when timing isn’t ideal.
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- FEEL Quadrant (Left) -->
+                <section
+                    class="empathy-quadrant quadrant-feel bg-white rounded-2xl shadow-lg border-4 border-amber-400 p-5"
+                    data-quadrant="feel"
+                    aria-label="FEEL quadrant"
+                >
+                    <div class="flex items-center mb-3">
+                        <div class="text-3xl mr-2">❤️</div>
+                        <h2 class="text-xl font-bold text-amber-700">FEEL</h2>
+                    </div>
+                    <p class="text-xs text-amber-600 italic mb-3">Emotions + tensions they carry</p>
+
+                    <!-- Q1 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('feel-q1')" aria-controls="feel-q1" aria-expanded="false" data-controls="feel-q1">
+                            <div class="flex-1">
+                                <div class="font-semibold text-amber-900 text-sm mb-1">Q1 – Shame-sensitive empathy</div>
+                                <div class="mt-1 flex flex-wrap gap-2">
+                                    <span class="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800">😔 shame awareness</span>
+                                    <span class="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800">🧩 translator identity</span>
+                                </div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-amber-700 text-lg" id="feel-q1-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="feel-q1">
+                            <p class="text-xs text-slate-700">They sense how “older programmes” create embarrassment. That makes empathy—not instruction—the first step.</p>
+                        </div>
+                    </div>
+
+                    <!-- Q2 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('feel-q2')" aria-controls="feel-q2" aria-expanded="false" data-controls="feel-q2">
+                            <div class="flex-1">
+                                <div class="font-semibold text-amber-900 text-sm mb-1">Q2 – Concern + hope for relational learning</div>
+                                <div class="mt-1 flex flex-wrap gap-2">
+                                    <span class="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800">😟 fear in others</span>
+                                    <span class="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800">🤝 closeness works</span>
+                                </div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-amber-700 text-lg" id="feel-q2-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="feel-q2">
+                            <p class="text-xs text-slate-700">They feel protective when staff interpret “digital” as threat. They’re optimistic that trust and proximity can flip fear into curiosity.</p>
+                        </div>
+                    </div>
+
+                    <!-- Q3 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('feel-q3')" aria-controls="feel-q3" aria-expanded="false" data-controls="feel-q3">
+                            <div class="flex-1">
+                                <div class="font-semibold text-amber-900 text-sm mb-1">Q3 – Pride in small wins + impatience with misuse</div>
+                                <div class="mt-1 flex flex-wrap gap-2">
+                                    <span class="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800">😊 pride</span>
+                                    <span class="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800">😅 frustrated-but-motivated</span>
+                                </div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-amber-700 text-lg" id="feel-q3-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="feel-q3">
+                            <p class="text-xs text-slate-700">They’re energized by meaningful adoption (better ways of working) but drained when tools are used inconsistently or “in the wrong way.”</p>
+                        </div>
+                    </div>
+
+                    <!-- Q4 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('feel-q4')" aria-controls="feel-q4" aria-expanded="false" data-controls="feel-q4">
+                            <div class="flex-1">
+                                <div class="font-semibold text-amber-900 text-sm mb-1">Q4 – Bureaucratic frustration + resilience</div>
+                                <div class="mt-1 flex flex-wrap gap-2">
+                                    <span class="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800">😣 bureaucracy</span>
+                                    <span class="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800">🧠 complexity load</span>
+                                </div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-amber-700 text-lg" id="feel-q4-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="feel-q4">
+                            <p class="text-xs text-slate-700">They carry the emotional weight of delays, unclear ownership, and support boundaries—while still being the “face” of digital change for staff.</p>
+                        </div>
+                    </div>
+
+                    <!-- Q5 -->
+                    <div class="mb-3 bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('feel-q5')" aria-controls="feel-q5" aria-expanded="false" data-controls="feel-q5">
+                            <div class="flex-1">
+                                <div class="font-semibold text-amber-900 text-sm mb-1">Q5 – Fulfillment when learning is real</div>
+                                <div class="mt-1 flex flex-wrap gap-2">
+                                    <span class="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800">😌 satisfied by genuine learning</span>
+                                    <span class="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800">🫶 psychological safety</span>
+                                </div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-amber-700 text-lg" id="feel-q5-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="feel-q5">
+                            <p class="text-xs text-slate-700">They feel rewarded when questions emerge and people admit uncertainty. Silence in formal presentations can feel like a wall—even when needs exist.</p>
+                        </div>
+                    </div>
+
+                    <!-- Q6 -->
+                    <div class="bg-slate-50 rounded-lg p-3 question-card" data-scope="empathy">
+                        <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('feel-q6')" aria-controls="feel-q6" aria-expanded="false" data-controls="feel-q6">
+                            <div class="flex-1">
+                                <div class="font-semibold text-amber-900 text-sm mb-1">Q6 – Tension: reactive work vs. narrative control</div>
+                                <div class="mt-1 flex flex-wrap gap-2">
+                                    <span class="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800">😐 fatigue</span>
+                                    <span class="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800">✨ desire for storytelling</span>
+                                </div>
+                            </div>
+                            <span class="toggle-btn ml-2 text-amber-700 text-lg" id="feel-q6-icon">▼</span>
+                        </button>
+                        <div class="collapsible-content mt-2" id="feel-q6">
+                            <p class="text-xs text-slate-700">They want to frame change with meaning, but often receive changes “implementation first.” That can feel disempowering—yet they keep showing up.</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Strategic Snapshot -->
+            <div class="mt-10 grid lg:grid-cols-3 gap-6">
+                <section class="bg-white/70 rounded-2xl shadow-sm border border-slate-200 p-6">
+                    <h3 class="text-lg font-bold text-slate-800 mb-3">⚖️ Pains (team experience)</h3>
+                    <ul class="list-disc list-inside text-sm text-slate-700 space-y-2">
+                        <li>Reactive role: implementing first, explaining later.</li>
+                        <li>Fragmented ownership (service desk vs. departments) creates inconsistency.</li>
+                        <li>Emotional labor of reducing fear/shame is undervalued.</li>
+                        <li>Slow governance cycles reduce momentum and trust.</li>
+                    </ul>
+                </section>
+
+                <section class="bg-white/70 rounded-2xl shadow-sm border border-slate-200 p-6">
+                    <h3 class="text-lg font-bold text-slate-800 mb-3">✨ Gains (what works)</h3>
+                    <ul class="list-disc list-inside text-sm text-slate-700 space-y-2">
+                        <li>Peer proximity increases questions and learning.</li>
+                        <li>Small improvements in Teams/Office create visible wins.</li>
+                        <li>Question-first facilitation surfaces hidden needs.</li>
+                        <li>Team identity as translators supports sustainable change.</li>
+                    </ul>
+                </section>
+
+                <section class="bg-white/70 rounded-2xl shadow-sm border border-slate-200 p-6">
+                    <h3 class="text-lg font-bold text-slate-800 mb-3">🎯 Design implications</h3>
+                    <ul class="list-disc list-inside text-sm text-slate-700 space-y-2">
+                        <li>Normalize “not knowing” (reduce shame).</li>
+                        <li>Make champions visible and easy to contact.</li>
+                        <li>Ship micro-learning tied to daily tasks and tools.</li>
+                        <li>Clarify tool ownership + support pathways.</li>
+                    </ul>
+                </section>
+            </div>
+        </section>
+
+        <!-- Questions/Transcripts Tab -->
+        <section id="content-questions" class="tab-content hidden" role="tabpanel" aria-labelledby="tab-questions">
+            <div class="bg-white/70 border border-slate-200 rounded-2xl shadow-sm p-4 md:p-5 mb-6">
+                <div class="flex flex-col md:flex-row gap-3 md:items-end md:justify-between">
+                    <div class="flex-1">
+                        <label for="transcript-search" class="block text-sm font-semibold text-slate-700">Search transcripts</label>
+                        <div class="mt-1 flex flex-col sm:flex-row gap-2 sm:items-center">
+                            <input
+                                id="transcript-search"
+                                type="text"
+                                class="w-full sm:max-w-xl px-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-200"
+                                placeholder="Try: awareness, champions, Office, security, success…"
+                                autocomplete="off"
+                            />
+                            <div class="text-sm text-slate-500" id="transcript-search-count">—</div>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button class="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800" onclick="expandAll('#content-questions')">Expand all</button>
+                        <button class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50" onclick="collapseAll('#content-questions')">Collapse all</button>
+                        <button class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50" onclick="resetTranscriptSearch()">Reset</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-4" id="transcripts">
+                <!-- Transcript: Q1 -->
+                <article class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden transcript-block">
+                    <div class="p-5 md:p-6 border-b border-slate-100 bg-slate-50 flex items-start justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="px-2 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded uppercase">Q1</span>
+                                <h3 class="font-bold text-slate-800">Definition vs. experience (“distance”)</h3>
+                            </div>
+                            <p class="text-sm text-slate-600">Mismatch between strategy and lived experience; shame around “old tools.”</p>
+                        </div>
+                        <button class="text-sm font-semibold text-slate-700 hover:text-slate-900" onclick="copyText('q1-copy')">Copy</button>
+                    </div>
+                    <div class="p-5 md:p-6">
+                        <div class="bg-slate-50 rounded-xl p-4 question-card">
+                            <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('t-q1')" aria-controls="t-q1" aria-expanded="false" data-controls="t-q1">
+                                <div class="flex-1">
+                                    <div class="font-semibold text-slate-800">Show transcript + summary</div>
+                                    <div class="text-xs text-slate-500 mt-1">Question, key quotes, and synthesis</div>
+                                </div>
+                                <span class="toggle-btn ml-2 text-slate-600 text-lg" id="t-q1-icon">▼</span>
+                            </button>
+                            <div class="collapsible-content mt-3" id="t-q1">
+                                <p class="text-sm text-slate-600"><span class="font-semibold">Question:</span> “Where do you feel there is the biggest mismatch between how you define the digitalization strategy and how staff actually experience it?”</p>
+                                <ul class="list-disc list-inside mt-3 text-sm text-slate-700 space-y-1">
+                                    <li>“AI nobody knows, so it's easier to ask…”</li>
+                                    <li>“When you have the older programmes… you feel silly when you don't know something.”</li>
+                                    <li>“If people don't have knowledge about the basic things they already work with, it's difficult to be interested in new technologies.”</li>
+                                </ul>
+                                <div class="mt-4 bg-white border border-slate-200 rounded-xl p-4" id="q1-copy">
+                                    <p class="text-sm text-slate-700"><span class="font-semibold">Summary:</span> People are often more willing to ask about brand-new tools (like AI) because nobody is expected to know them. But they avoid asking about everyday “old” tools because not knowing feels embarrassing. This points to foundational digital confidence as the prerequisite for adoption of new technologies.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Transcript: Q5 -->
+                <article class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden transcript-block">
+                    <div class="p-5 md:p-6 border-b border-slate-100 bg-slate-50 flex items-start justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="px-2 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded uppercase">Q5</span>
+                                <h3 class="font-bold text-slate-800">Formal vs. informal learning</h3>
+                            </div>
+                            <p class="text-sm text-slate-600">Psychological safety and proximity drive questions.</p>
+                        </div>
+                        <button class="text-sm font-semibold text-slate-700 hover:text-slate-900" onclick="copyText('q5-copy')">Copy</button>
+                    </div>
+                    <div class="p-5 md:p-6">
+                        <div class="bg-slate-50 rounded-xl p-4 question-card">
+                            <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('t-q5')" aria-controls="t-q5" aria-expanded="false" data-controls="t-q5">
+                                <div class="flex-1">
+                                    <div class="font-semibold text-slate-800">Show transcript + summary</div>
+                                    <div class="text-xs text-slate-500 mt-1">What makes people ask for help</div>
+                                </div>
+                                <span class="toggle-btn ml-2 text-slate-600 text-lg" id="t-q5-icon">▼</span>
+                            </button>
+                            <div class="collapsible-content mt-3" id="t-q5">
+                                <p class="text-sm text-slate-600"><span class="font-semibold">Question:</span> “What makes people more willing to ask questions or seek help?”</p>
+                                <ul class="list-disc list-inside mt-3 text-sm text-slate-700 space-y-1">
+                                    <li>“When it's someone you eat or talk with, it's much easier to ask questions.”</li>
+                                    <li>“If I ask ‘what are your questions?’ as a team, then questions come.”</li>
+                                    <li>“At first they say no struggles, later they realize they do.”</li>
+                                </ul>
+                                <div class="mt-4 bg-white border border-slate-200 rounded-xl p-4" id="q5-copy">
+                                    <p class="text-sm text-slate-700"><span class="font-semibold">Summary:</span> Informal, trusted relationships make it safer to admit uncertainty. Question-first facilitation helps staff recognize needs they initially deny. Support networks (like champions) turn learning into a social practice.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Transcript: Q6 (tool focus) -->
+                <article class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden transcript-block">
+                    <div class="p-5 md:p-6 border-b border-slate-100 bg-slate-50 flex items-start justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="px-2 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded uppercase">Q6</span>
+                                <h3 class="font-bold text-slate-800">Tool prioritization (depth vs. breadth)</h3>
+                            </div>
+                            <p class="text-sm text-slate-600">Prioritize core tools and immediate workplace benefits.</p>
+                        </div>
+                        <button class="text-sm font-semibold text-slate-700 hover:text-slate-900" onclick="copyText('q6-copy')">Copy</button>
+                    </div>
+                    <div class="p-5 md:p-6">
+                        <div class="bg-slate-50 rounded-xl p-4 question-card">
+                            <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('t-q6')" aria-controls="t-q6" aria-expanded="false" data-controls="t-q6">
+                                <div class="flex-1">
+                                    <div class="font-semibold text-slate-800">Show transcript + summary</div>
+                                    <div class="text-xs text-slate-500 mt-1">How they choose training focus</div>
+                                </div>
+                                <span class="toggle-btn ml-2 text-slate-600 text-lg" id="t-q6-icon">▼</span>
+                            </button>
+                            <div class="collapsible-content mt-3" id="t-q6">
+                                <p class="text-sm text-slate-600"><span class="font-semibold">Question:</span> “How do you decide which tools or skills to focus on in training?”</p>
+                                <ul class="list-disc list-inside mt-3 text-sm text-slate-700 space-y-1">
+                                    <li>“Common programmes like Office should have focus.”</li>
+                                    <li>“Everyone uses Teams, but not all functionalities.”</li>
+                                    <li>“If they see immediate benefit, they engage more.”</li>
+                                </ul>
+                                <div class="mt-4 bg-white border border-slate-200 rounded-xl p-4" id="q6-copy">
+                                    <p class="text-sm text-slate-700"><span class="font-semibold">Summary:</span> They favor deepening mastery of widely used tools over continuously introducing new ones. Relevance to daily work is a key engagement driver; strong basics also improve future adaptability.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Transcript: Q8 -->
+                <article class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden transcript-block">
+                    <div class="p-5 md:p-6 border-b border-slate-100 bg-slate-50 flex items-start justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="px-2 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded uppercase">Q8</span>
+                                <h3 class="font-bold text-slate-800">Measuring impact</h3>
+                            </div>
+                            <p class="text-sm text-slate-600">Success is behavioral and cultural, not just completion rates.</p>
+                        </div>
+                        <button class="text-sm font-semibold text-slate-700 hover:text-slate-900" onclick="copyText('q8-copy')">Copy</button>
+                    </div>
+                    <div class="p-5 md:p-6">
+                        <div class="bg-slate-50 rounded-xl p-4 question-card">
+                            <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('t-q8')" aria-controls="t-q8" aria-expanded="false" data-controls="t-q8">
+                                <div class="flex-1">
+                                    <div class="font-semibold text-slate-800">Show transcript + summary</div>
+                                    <div class="text-xs text-slate-500 mt-1">How they know they’re making progress</div>
+                                </div>
+                                <span class="toggle-btn ml-2 text-slate-600 text-lg" id="t-q8-icon">▼</span>
+                            </button>
+                            <div class="collapsible-content mt-3" id="t-q8">
+                                <p class="text-sm text-slate-600"><span class="font-semibold">Question:</span> “How do you know when your digital literacy efforts are successful?”</p>
+                                <ul class="list-disc list-inside mt-3 text-sm text-slate-700 space-y-1">
+                                    <li>“When I see someone using a feature they didn't know existed last month.”</li>
+                                    <li>“Questions change from ‘How do I do this?’ to ‘Can I do this better way?’”</li>
+                                    <li>“People start helping each other more. That's real success.”</li>
+                                </ul>
+                                <div class="mt-4 bg-white border border-slate-200 rounded-xl p-4" id="q8-copy">
+                                    <p class="text-sm text-slate-700"><span class="font-semibold">Summary:</span> Improvement is visible when staff behavior shifts toward exploration and optimization, and when peer-to-peer support emerges. Cultural change is valued more than isolated skill gains.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Theme: Role Identity -->
+                <article class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden transcript-block">
+                    <div class="p-5 md:p-6 border-b border-slate-100 bg-slate-50 flex items-start justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs font-bold rounded uppercase">Theme</span>
+                                <h3 class="font-bold text-slate-800">Role identity & emotional labor</h3>
+                            </div>
+                            <p class="text-sm text-slate-600">They’re cultural mediators, not just trainers.</p>
+                        </div>
+                        <button class="text-sm font-semibold text-slate-700 hover:text-slate-900" onclick="copyText('theme-role-copy')">Copy</button>
+                    </div>
+                    <div class="p-5 md:p-6">
+                        <div class="bg-slate-50 rounded-xl p-4 question-card">
+                            <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('t-theme-role')" aria-controls="t-theme-role" aria-expanded="false" data-controls="t-theme-role">
+                                <div class="flex-1">
+                                    <div class="font-semibold text-slate-800">Show analysis</div>
+                                    <div class="text-xs text-slate-500 mt-1">Cross-cutting insight</div>
+                                </div>
+                                <span class="toggle-btn ml-2 text-slate-600 text-lg" id="t-theme-role-icon">▼</span>
+                            </button>
+                            <div class="collapsible-content mt-3" id="t-theme-role">
+                                <ul class="list-disc list-inside text-sm text-slate-700 space-y-1">
+                                    <li>Position themselves as intermediaries between policy and practice.</li>
+                                    <li>Balance technical guidance with emotional sensitivity and safety.</li>
+                                    <li>Carry the invisible work of making “not knowing” acceptable.</li>
+                                </ul>
+                                <div class="mt-4 bg-white border border-slate-200 rounded-xl p-4" id="theme-role-copy">
+                                    <p class="text-sm text-slate-700"><span class="font-semibold">Analysis:</span> Their impact depends on psychological safety as much as skill content. Recognizing and resourcing this emotional labor is essential to sustainable digital transformation.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Theme: Strategic Pragmatism -->
+                <article class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden transcript-block">
+                    <div class="p-5 md:p-6 border-b border-slate-100 bg-slate-50 flex items-start justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs font-bold rounded uppercase">Theme</span>
+                                <h3 class="font-bold text-slate-800">Strategic pragmatism</h3>
+                            </div>
+                            <p class="text-sm text-slate-600">Adoption > novelty.</p>
+                        </div>
+                        <button class="text-sm font-semibold text-slate-700 hover:text-slate-900" onclick="copyText('theme-prag-copy')">Copy</button>
+                    </div>
+                    <div class="p-5 md:p-6">
+                        <div class="bg-slate-50 rounded-xl p-4 question-card">
+                            <button class="w-full text-left flex justify-between items-start" onclick="toggleSection('t-theme-prag')" aria-controls="t-theme-prag" aria-expanded="false" data-controls="t-theme-prag">
+                                <div class="flex-1">
+                                    <div class="font-semibold text-slate-800">Show analysis</div>
+                                    <div class="text-xs text-slate-500 mt-1">Cross-cutting insight</div>
+                                </div>
+                                <span class="toggle-btn ml-2 text-slate-600 text-lg" id="t-theme-prag-icon">▼</span>
+                            </button>
+                            <div class="collapsible-content mt-3" id="t-theme-prag">
+                                <ul class="list-disc list-inside text-sm text-slate-700 space-y-1">
+                                    <li>Preference for incremental improvements and visible wins.</li>
+                                    <li>Emphasis on confidence before capability.</li>
+                                    <li>Tool choice framed by relevance to daily work.</li>
+                                </ul>
+                                <div class="mt-4 bg-white border border-slate-200 rounded-xl p-4" id="theme-prag-copy">
+                                    <p class="text-sm text-slate-700"><span class="font-semibold">Analysis:</span> They exhibit mature transformation thinking: success is sustained behavior change. Designing for micro-adoption and peer diffusion matches their reality.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <div class="mt-8 text-sm text-slate-600">
+                <p>
+                    <span class="font-semibold">Keyboard tips:</span> Use <span class="font-mono bg-white border border-slate-200 px-1.5 py-0.5 rounded">Alt</span> + <span class="font-mono bg-white border border-slate-200 px-1.5 py-0.5 rounded">1</span> for Empathy Map, <span class="font-mono bg-white border border-slate-200 px-1.5 py-0.5 rounded">Alt</span> + <span class="font-mono bg-white border border-slate-200 px-1.5 py-0.5 rounded">2</span> for Transcripts.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="max-w-7xl mx-auto px-4 pb-10">
+        <div class="bg-white/60 border border-slate-200 rounded-2xl p-5 text-sm text-slate-600">
+            <div class="flex flex-col md:flex-row gap-2 md:items-center md:justify-between">
+                <p><span class="font-semibold">Digital Literacy Team – Empathy Map</span> • Single-page interactive summary</p>
+                <p class="text-xs text-slate-500">State persists locally (tab + expanded sections). No data is sent anywhere.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[100] hidden">
+        <div class="bg-slate-900 text-white text-sm px-4 py-2 rounded-xl shadow-lg" id="toast-inner">Copied</div>
+    </div>
+
+    <script>
+        const APP_STORAGE_KEYS = {
+            tab: 'dl_empathy_active_tab',
+            expanded: 'dl_empathy_expanded_sections'
+        };
+
+        const expandedSet = new Set();
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const inner = document.getElementById('toast-inner');
+            inner.textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(showToast._t);
+            showToast._t = setTimeout(() => toast.classList.add('hidden'), 1400);
+        }
+
+        function updateExpandedCount() {
+            const el = document.getElementById('expanded-count');
+            if (el) el.textContent = String(expandedSet.size);
+        }
+
+        function persistExpanded() {
+            try {
+                localStorage.setItem(APP_STORAGE_KEYS.expanded, JSON.stringify(Array.from(expandedSet)));
+            } catch (_) {}
+        }
+
+        function setExpandedState(id, shouldExpand, { silent = false } = {}) {
+            const content = document.getElementById(id);
+            if (!content) return;
+
+            const btn = document.querySelector(`[data-controls="${CSS.escape(id)}"]`);
+            const icon = document.getElementById(id + '-icon');
+
+            if (shouldExpand) {
+                content.classList.add('active');
+                // set max-height to current scrollHeight for smooth animation
+                content.style.maxHeight = content.scrollHeight + 'px';
+                if (btn) btn.setAttribute('aria-expanded', 'true');
+                if (icon) icon.classList.add('active');
+                expandedSet.add(id);
+            } else {
+                content.classList.remove('active');
+                content.style.maxHeight = '0px';
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+                if (icon) icon.classList.remove('active');
+                expandedSet.delete(id);
+            }
+
+            updateExpandedCount();
+            if (!silent) persistExpanded();
+        }
+
+        function toggleSection(id) {
+            const content = document.getElementById(id);
+            if (!content) return;
+            const isOpen = content.classList.contains('active');
+            setExpandedState(id, !isOpen);
+        }
+
+        function expandAll(scopeSelector) {
+            const scope = document.querySelector(scopeSelector);
+            if (!scope) return;
+            scope.querySelectorAll('.collapsible-content[id]').forEach(el => {
+                // Expand only if parent card isn't hidden (search filtering)
+                const card = el.closest('.question-card, .transcript-block');
+                if (card && card.classList.contains('hidden')) return;
+                setExpandedState(el.id, true);
+            });
+        }
+
+        function collapseAll(scopeSelector) {
+            const scope = document.querySelector(scopeSelector);
+            if (!scope) return;
+            scope.querySelectorAll('.collapsible-content[id]').forEach(el => setExpandedState(el.id, false));
+        }
+
+        function setActiveTab(tabName, { silent = false } = {}) {
+            const empathy = document.getElementById('content-empathy');
+            const questions = document.getElementById('content-questions');
+            const btnEmpathy = document.getElementById('tab-empathy');
+            const btnQuestions = document.getElementById('tab-questions');
+
+            const isEmpathy = tabName === 'empathy';
+
+            empathy.classList.toggle('hidden', !isEmpathy);
+            questions.classList.toggle('hidden', isEmpathy);
+
+            btnEmpathy.classList.toggle('active', isEmpathy);
+            btnQuestions.classList.toggle('active', !isEmpathy);
+
+            btnEmpathy.setAttribute('aria-selected', String(isEmpathy));
+            btnQuestions.setAttribute('aria-selected', String(!isEmpathy));
+
+            if (!silent) {
+                try { localStorage.setItem(APP_STORAGE_KEYS.tab, tabName); } catch (_) {}
+                try { history.replaceState(null, '', '#' + tabName); } catch (_) {}
+            }
+        }
+
+        function switchTab(tabName) {
+            setActiveTab(tabName);
+        }
+
+        function normalize(s) {
+            return (s || '').toLowerCase().trim();
+        }
+
+        function applyEmpathySearch() {
+            const query = normalize(document.getElementById('empathy-search').value);
+            const cards = Array.from(document.querySelectorAll('#content-empathy .question-card'));
+            let matched = 0;
+
+            cards.forEach(card => {
+                const text = normalize(card.textContent);
+                const ok = !query || text.includes(query);
+                card.classList.toggle('hidden', !ok);
+                card.classList.toggle('ring-2', ok && Boolean(query));
+                card.classList.toggle('ring-yellow-200', ok && Boolean(query));
+                if (ok) matched++;
+            });
+
+            const countEl = document.getElementById('empathy-search-count');
+            countEl.textContent = query ? `${matched} match${matched === 1 ? '' : 'es'}` : `${cards.length} items`;
+
+            if (query) {
+                // Auto-expand visible cards
+                cards.forEach(card => {
+                    if (card.classList.contains('hidden')) return;
+                    card.querySelectorAll('.collapsible-content[id]').forEach(el => setExpandedState(el.id, true, { silent: true }));
+                });
+                persistExpanded();
+                updateExpandedCount();
+            }
+        }
+
+        function applyTranscriptSearch() {
+            const query = normalize(document.getElementById('transcript-search').value);
+            const blocks = Array.from(document.querySelectorAll('#transcripts .transcript-block'));
+            let matched = 0;
+
+            blocks.forEach(block => {
+                const text = normalize(block.textContent);
+                const ok = !query || text.includes(query);
+                block.classList.toggle('hidden', !ok);
+                if (ok) matched++;
+            });
+
+            const countEl = document.getElementById('transcript-search-count');
+            countEl.textContent = query ? `${matched} match${matched === 1 ? '' : 'es'}` : `${blocks.length} items`;
+
+            if (query) {
+                // Expand visible transcript blocks for convenience
+                blocks.forEach(block => {
+                    if (block.classList.contains('hidden')) return;
+                    block.querySelectorAll('.collapsible-content[id]').forEach(el => setExpandedState(el.id, true, { silent: true }));
+                });
+                persistExpanded();
+                updateExpandedCount();
+            }
+        }
+
+        function resetEmpathySearch() {
+            const input = document.getElementById('empathy-search');
+            input.value = '';
+            applyEmpathySearch();
+            showToast('Reset empathy search');
+        }
+
+        function resetTranscriptSearch() {
+            const input = document.getElementById('transcript-search');
+            input.value = '';
+            applyTranscriptSearch();
+            showToast('Reset transcript search');
+        }
+
+        async function copyText(elementId) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            const text = el.innerText.trim();
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast('Copied to clipboard');
+            } catch (e) {
+                // fallback
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                showToast('Copied');
+            }
+        }
+
+        function restoreState() {
+            // Tab from hash > localStorage
+            const hash = (location.hash || '').replace('#', '');
+            const storedTab = (() => {
+                try { return localStorage.getItem(APP_STORAGE_KEYS.tab); } catch (_) { return null; }
+            })();
+            const tab = hash === 'questions' || hash === 'empathy' ? hash : (storedTab || 'empathy');
+            setActiveTab(tab, { silent: true });
+
+            // Expanded sections
+            let saved = [];
+            try {
+                saved = JSON.parse(localStorage.getItem(APP_STORAGE_KEYS.expanded) || '[]');
+                if (!Array.isArray(saved)) saved = [];
+            } catch (_) {
+                saved = [];
+            }
+            saved.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                setExpandedState(id, true, { silent: true });
+            });
+            persistExpanded();
+            updateExpandedCount();
+        }
+
+        function refreshOpenHeights() {
+            document.querySelectorAll('.collapsible-content.active').forEach(el => {
+                // Recompute heights after resize or font changes
+                el.style.maxHeight = el.scrollHeight + 'px';
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            restoreState();
+
+            // Initial counts
+            document.getElementById('empathy-search-count').textContent = `${document.querySelectorAll('#content-empathy .question-card').length} items`;
+            document.getElementById('transcript-search-count').textContent = `${document.querySelectorAll('#transcripts .transcript-block').length} items`;
+
+            // Search listeners
+            document.getElementById('empathy-search').addEventListener('input', () => applyEmpathySearch());
+            document.getElementById('transcript-search').addEventListener('input', () => applyTranscriptSearch());
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                if (!e.altKey) return;
+                if (e.key === '1') {
+                    e.preventDefault();
+                    switchTab('empathy');
+                }
+                if (e.key === '2') {
+                    e.preventDefault();
+                    switchTab('questions');
+                }
+            });
+
+            // Keep accordion heights in sync
+            window.addEventListener('resize', () => {
+                clearTimeout(refreshOpenHeights._t);
+                refreshOpenHeights._t = setTimeout(refreshOpenHeights, 120);
+            });
+
+            // If user navigates hash manually
+            window.addEventListener('hashchange', () => {
+                const hash = (location.hash || '').replace('#', '');
+                if (hash === 'empathy' || hash === 'questions') setActiveTab(hash, { silent: true });
+            });
+        });
+    </script>
+</body>
+</html>
